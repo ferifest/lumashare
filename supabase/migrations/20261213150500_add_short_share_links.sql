@@ -11,7 +11,8 @@ revoke all on public.share_links from public, anon, authenticated;
 grant select, insert on public.share_links to authenticated;
 create policy "Owners can read their short share codes" on public.share_links
 for select to authenticated using (
-  exists(select 1 from public.files f where f.id=share_links.file_id and f.owner_id=(select auth.uid()))
+  coalesce(((select auth.jwt())->>'is_anonymous')::boolean,false)
+  and exists(select 1 from public.files f where f.id=share_links.file_id and f.owner_id=(select auth.uid()))
 );
 create policy "Owners can create short share codes" on public.share_links
 for insert to authenticated with check (
