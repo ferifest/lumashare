@@ -1,0 +1,48 @@
+# LumaShare
+
+Minimal self-hosted file sharing. Upload images, videos, documents, archives, audio, and other file types; get direct share URLs; manage previous uploads in a searchable server-backed library.
+
+## Features
+
+- Drag-and-drop, file picker, and clipboard paste (Ctrl+V).
+- Multi-file uploads with progress.
+- Direct share links with safe inline previews for common media and PDF types.
+- Searchable library with file-type filters, copy, download, and delete actions.
+- Responsive minimalist UI, subtle motion, and reduced-motion support.
+- Configurable file-size and count limits.
+- Persistent local filesystem storage.
+
+## Run locally
+
+Requires Node.js 20+.
+
+```bash
+npm install
+cp .env.example .env
+npm start
+```
+
+Open http://localhost:3000.
+
+## Configuration
+
+- `PORT` (default `3000`)
+- `DATA_DIR` (default `./data`)
+- `UPLOAD_DIR` (default `./uploads`)
+- `MAX_FILE_SIZE_MB` (default `1024`)
+- `MAX_FILES_PER_UPLOAD` (default `20`)
+- `PUBLIC_BASE_URL` (optional canonical public URL)
+
+**Deployment note:** this is a Node.js application, not a static site. GitHub Pages cannot run the upload API or store user files. Deploy the server to a Node host with persistent storage mounted at `DATA_DIR` and `UPLOAD_DIR`; ephemeral disks lose uploads on restart/redeploy. Use HTTPS and set `PUBLIC_BASE_URL` in production. Public links are accessible to anyone who has them. Add authentication, quotas, malware scanning, and object storage before opening a large public upload service.
+
+## API
+
+- `GET /api/health`
+- `GET /api/files`
+- `POST /api/upload` (`multipart/form-data`, one or more `files` fields)
+- `DELETE /api/files/:id`
+- `GET /f/:id` (add `?download=1` to force download)
+
+## License
+
+MIT.
