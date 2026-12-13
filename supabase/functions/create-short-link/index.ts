@@ -17,6 +17,8 @@ function readKey(name: string, fallbackName: string): string {
 }
 const PUBLISHABLE_KEY = readKey("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
 const ALLOWED_ORIGIN = "https://ferifest.github.io";
+const SHORT_DOMAIN = "https://v.gd/";
+const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -24,6 +26,12 @@ const corsHeaders = {
   "Access-Control-Max-Age": "86400",
   "Vary": "Origin"
 };
+
+function makeSlug(): string {
+  const bytes = new Uint8Array(5);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((value) => ALPHABET[value % ALPHABET.length]).join("");
+}
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
@@ -46,7 +54,6 @@ Deno.serve(async (req: Request) => {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
-
   const { data: userData, error: userError } = await supabase.auth.getUser();
   const user = userData?.user;
   if (userError || !user || user.is_anonymous !== true) {
@@ -62,20 +69,13 @@ Deno.serve(async (req: Request) => {
   }
 
   const { data: file, error: fileError } = await supabase
-    .from("files")
-    .select("id, storage_path")
-    .eq("id", fileId)
-    .eq("owner_id", user.id)
-    .single();
+    .from("files").select("id, storage_path").eq("id", fileId).eq("owner_id", user.id).single();
   if (fileError || !file) {
     return Response.json({ error: "File not found" }, { status: 404, headers: corsHeaders });
   }
 
   const { data: existing, error: linkError } = await supabase
-    .from("share_links")
-    .select("external_url")
-    .eq("file_id", fileId)
-    .maybeSingle();
+    .from("share_links").select("external_url").eq("file_id", fileId).maybeSingle();
   if (linkError) {
     return Response.json({ error: "Unable to read share record" }, { status: 500, headers: corsHeaders });
   }
@@ -85,30 +85,42 @@ Deno.serve(async (req: Request) => {
 
   const encodedPath = file.storage_path.split("/").map((part: string) => encodeURIComponent(part)).join("/");
   const targetUrl = `${PROJECT_URL.replace(/\/$/, "")}/storage/v1/object/public/lumashare-files/${encodedPath}`;
-  const apiUrl = new URL("https://is.gd/create.php");
-  apiUrl.searchParams.set("format", "simple");
-  apiUrl.searchParams.set("url", targetUrl);
 
   let shortUrl = "";
-  try {
-    const response = await fetch(apiUrl, {
-      headers: { "User-Agent": "LumaShare/1.0 (+https://ferifest.github.io/lumashare/)" }
-    });
-    const text = (await response.text()).trim();
-    if (!response.ok || !/^https:\/\/is\.gd\/[A-Za-z0-9]+$/.test(text)) {
-      console.error("is.gd returned an error:", response.status, text.slice(0, 300));
+  let lastMessage = "";
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const apiUrl = new URL("https://v.gd/create.php");
+    apiUrl.searchParams.set("format", "simple");
+    apiUrl.searchParams.set("url", targetUrl);
+    apiUrl.searchParams.set("shorturl", makeSlug());
+
+    try {
+      const response = await fetch(apiUrl, {
+        headers: { "User-Agent": "LumaShare/1.0 (+https://ferifest.github.io/lumashare/)" }
+      });
+      const text = (await response.text()).trim();
+      if (response.ok && new RegExp("^" + SHORT_DOMAIN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[A-Za-z0-9]{5}$").test(text)) {
+        shortUrl = text;
+        break;
+      }
+      lastMessage = text.slice(0, 250);
+      // v.gd uses HTTP 406 / error code 2 for an unavailable custom slug.
+      if (response.status === 406) continue;
+      console.error("v.gd returned an error:", response.status, lastMessage);
       return Response.json({ error: "Бесплатный сервис сокращения временно недоступен. Повторите попытку." }, { status: 502, headers: corsHeaders });
+    } catch (error) {
+      console.error("v.gd request failed:", error);
+      return Response.json({ error: "Не удалось связаться с сервисом коротких ссылок." }, { status: 502, headers: corsHeaders });
     }
-    shortUrl = text;
-  } catch (error) {
-    console.error("is.gd request failed:", error);
-    return Response.json({ error: "Не удалось связаться с сервисом коротких ссылок." }, { status: 502, headers: corsHeaders });
+  }
+
+  if (!shortUrl) {
+    console.error("Could not allocate a v.gd slug:", lastMessage);
+    return Response.json({ error: "Не удалось подобрать свободный короткий адрес. Повторите попытку." }, { status: 502, headers: corsHeaders });
   }
 
   const { error: updateError } = await supabase
-    .from("share_links")
-    .update({ external_url: shortUrl })
-    .eq("file_id", fileId);
+    .from("share_links").update({ external_url: shortUrl }).eq("file_id", fileId);
   if (updateError) {
     console.error("Failed to save short URL:", updateError);
     return Response.json({ error: "Короткая ссылка создана, но не удалось сохранить её в библиотеке." }, { status: 500, headers: corsHeaders });
