@@ -39,7 +39,7 @@ jobs:
             "$('#open-library').addEventListener",
             "$('#close-library').addEventListener",
             "$('#refresh-library').addEventListener",
-            "$('.filter-tab').forEach",
+            "$$('.filter-tab').forEach",
             "data-copy-url",
             "data-delete",
             "data-remove"
