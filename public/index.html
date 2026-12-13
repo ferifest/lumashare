@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f7f4">
+  <meta name="description" content="LumaShare — простой способ загрузить файл и поделиться ссылкой.">
+  <title>LumaShare — share without limits</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="LumaShare — главная"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Luma<span class="brand-light">Share</span></span></a>
+      <div class="topbar-right">
+        <span class="privacy-note"><span class="status-dot"></span> ПРОСТОЙ ОБМЕН ФАЙЛАМИ</span>
+        <button class="library-trigger" id="open-library" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H10l2 2h6.5A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 10h16"/></svg><span>Моя библиотека</span><span class="library-count" id="library-count">0</span></button>
+      </div>
+    </header>
+    <main>
+      <section class="intro-section">
+        <div class="intro-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> ВСЁ НУЖНОЕ — В ОДНОМ МЕСТЕ</p>
+          <h1>Файлы.<br><span>Ваша ссылка.</span><br><em>Готово.</em></h1>
+          <p class="intro-description">Изображения, видео, документы и любые другие файлы. Загрузите один раз — поделитесь где угодно.</p>
+          <div class="intro-meta"><span><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg> Без регистрации</span><span><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg> Прямая ссылка</span><span><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg> Любой формат</span></div>
+        </div>
+        <div class="visual-orbit" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core"><span class="core-square"></span><span class="core-glow"></span></div><span class="orbit-tag tag-top">UPLOAD</span><span class="orbit-tag tag-bottom">SHARE</span><span class="orbit-cross cross-one">+</span><span class="orbit-cross cross-two">+</span></div>
+      </section>
+      <section class="upload-section" aria-labelledby="upload-title">
+        <div class="section-heading"><div><p class="eyebrow muted-eyebrow">01 / ЗАГРУЗКА</p><h2 id="upload-title">Начните отсюда</h2></div><span class="upload-limit" id="upload-limit">ФАЙЛЫ ЛЮБОГО ТИПА</span></div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Выбрать файлы или перетащить их сюда">
+          <input id="file-input" type="file" multiple hidden>
+          <div class="dropzone-content" id="dropzone-content"><div class="upload-icon-wrap"><svg class="upload-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V8m0 0-8 8m8-8 8 8"/><path d="M10 28v9a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3v-9"/></svg><span class="icon-spark spark-a"></span><span class="icon-spark spark-b"></span></div><h3>Перетащите файлы сюда</h3><p>или <button class="text-action" id="choose-files" type="button">выберите на устройстве</button></p><span class="drop-hint">Можно вставить файл через Ctrl + V</span></div>
+          <div class="drag-overlay"><span>Отпустите, чтобы загрузить</span></div>
+        </div>
+        <div class="selection-panel" id="selection-panel" hidden>
+          <div class="selection-topline"><div><span class="selection-title">Выбрано для загрузки</span><span class="selection-subtitle" id="selection-summary"></span></div><button class="clear-selection" id="clear-selection" type="button">Очистить</button></div>
+          <div class="selected-files" id="selected-files"></div>
+          <div class="upload-actions"><span class="secure-caption"><svg viewBox="0 0 18 18"><path d="M9 2.5 3.5 5v3.8c0 3.3 2.2 5.8 5.5 7 3.3-1.2 5.5-3.7 5.5-7V5z"/><path d="m6.5 8.8 1.7 1.7 3.4-3.4"/></svg> Файлы отправляются напрямую на сервер</span><button class="primary-button upload-button" id="upload-button" type="button"><span>Загрузить файлы</span><svg viewBox="0 0 20 20"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></button></div>
+          <div class="progress-track" id="progress-track" hidden><span id="progress-bar"></span></div>
+        </div>
+        <div class="result-list" id="result-list" aria-live="polite"></div>
+      </section>
+      <section class="recent-section">
+        <div class="section-heading recent-heading"><div><p class="eyebrow muted-eyebrow">02 / ВАШИ ФАЙЛЫ</p><h2>Недавние загрузки <span class="heading-count" id="recent-count">0</span></h2></div><button class="subtle-link" id="view-all" type="button">Открыть библиотеку <span>↗</span></button></div>
+        <div class="recent-grid" id="recent-grid"><div class="empty-recent"><span class="empty-symbol">✳</span><span>Здесь появятся ваши загруженные файлы</span></div></div>
+      </section>
+    </main>
+    <footer class="footer"><a class="footer-brand" href="/">LumaShare<span>®</span></a><span>Лёгкий способ поделиться файлом.</span><span class="footer-version">MADE TO SHARE <span>·</span> 2026</span></footer>
+  </div>
+  <div class="library-backdrop" id="library-backdrop"></div>
+  <aside class="library-drawer" id="library-drawer" aria-label="Моя библиотека" aria-hidden="true">
+    <div class="drawer-header"><div><p class="eyebrow muted-eyebrow">ВАШЕ ПРОСТРАНСТВО</p><h2>Библиотека <span id="drawer-count">0</span></h2></div><button class="icon-button close-library" id="close-library" type="button" aria-label="Закрыть библиотеку"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <div class="library-search-wrap"><svg viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="5.8"/><path d="m13.2 13.2 4 4"/></svg><input id="library-search" type="search" placeholder="Найти файл..." autocomplete="off"></div>
+    <div class="filter-tabs" role="tablist" aria-label="Фильтр файлов"><button class="filter-tab active" data-filter="all" type="button">Все</button><button class="filter-tab" data-filter="image" type="button">Фото</button><button class="filter-tab" data-filter="video" type="button">Видео</button><button class="filter-tab" data-filter="other" type="button">Остальное</button></div>
+    <div class="library-body" id="library-body"><div class="library-empty"><div class="empty-library-icon">▧</div><strong>Пока здесь пусто</strong><span>Загруженные файлы будут храниться в этой библиотеке.</span></div></div>
+    <div class="drawer-footer"><span><i class="status-dot"></i> СИНХРОНИЗИРОВАНО С СЕРВЕРОМ</span><button id="refresh-library" type="button">Обновить ↻</button></div>
+  </aside>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+</body>
+</html>
