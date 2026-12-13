@@ -178,8 +178,6 @@ async function deleteFile(id) {
 }
 async function init() {
   if (!API_READY) {
-    $('#pages-notice').hidden = false;
-    $('#upload-limit').textContent = 'ТРЕБУЕТСЯ API-СЕРВЕР';
     $('.drop-hint').textContent = 'Интерфейс работает · загрузки включатся после подключения API';
     elements.uploadButton.disabled = true;
     elements.uploadButton.title = 'Подключите API-сервер в public/config.js';
@@ -191,7 +189,6 @@ async function init() {
     if (response.ok) {
       const config = await response.json(); state.maxFileSizeMb = config.maxFileSizeMb || state.maxFileSizeMb;
       state.maxFilesPerUpload = config.maxFilesPerUpload || state.maxFilesPerUpload;
-      $('#upload-limit').textContent = `ДО ${state.maxFileSizeMb >= 1024 ? `${(state.maxFileSizeMb / 1024).toFixed(state.maxFileSizeMb % 1024 ? 1 : 0)} ГБ` : `${state.maxFileSizeMb} МБ`} НА ФАЙЛ`;
       $('.drop-hint').textContent = `До ${state.maxFileSizeMb >= 1024 ? `${state.maxFileSizeMb / 1024} ГБ` : `${state.maxFileSizeMb} МБ`} на файл · Ctrl + V`;
     }
   } catch { toast('Сервер пока недоступен. Проверьте запуск проекта.', 'error'); }
@@ -231,4 +228,93 @@ document.addEventListener('click', (event) => {
   const deleteButton = event.target.closest('[data-delete]'); if (deleteButton) deleteFile(deleteButton.dataset.delete);
 });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && elements.drawer.classList.contains('open')) closeLibrary(); });
+
+function initInteractiveOrbit() {
+  const scene = $('#visual-orbit');
+  const object = $('#orbit-object');
+  if (!scene || !object) return;
+  let rotation = 0;
+  let targetTiltX = 0;
+  let targetTiltY = 0;
+  let dragging = false;
+  let lastX = 0;
+  let lastY = 0;
+  let settleTimer = 0;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const applyRotation = () => {
+    scene.style.setProperty('--wheel-rotation', `${rotation}deg`);
+  };
+  const nudge = (delta) => {
+    rotation += delta;
+    applyRotation();
+    scene.classList.add('is-spinning');
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => scene.classList.remove('is-spinning'), 700);
+  };
+
+  scene.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    nudge(event.deltaY * 0.72);
+  }, { passive: false });
+
+  scene.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    dragging = true;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    scene.setPointerCapture?.(event.pointerId);
+    scene.classList.add('is-dragging');
+  });
+  scene.addEventListener('pointermove', (event) => {
+    const rect = scene.getBoundingClientRect();
+    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+    if (dragging) {
+      const dx = event.clientX - lastX;
+      nudge(dx * 0.85);
+      lastX = event.clientX;
+      lastY = event.clientY;
+    } else {
+      targetTiltY = Math.max(-9, Math.min(9, nx * 8));
+      targetTiltX = Math.max(-7, Math.min(7, -ny * 6));
+    }
+    object.style.setProperty('--tilt-x', `${targetTiltX}deg`);
+    object.style.setProperty('--tilt-y', `${targetTiltY}deg`);
+  });
+  const stopDrag = () => {
+    dragging = false;
+    scene.classList.remove('is-dragging');
+    targetTiltX = 0;
+    targetTiltY = 0;
+    object.style.setProperty('--tilt-x', '0deg');
+    object.style.setProperty('--tilt-y', '0deg');
+  };
+  scene.addEventListener('pointerup', stopDrag);
+  scene.addEventListener('pointercancel', stopDrag);
+  scene.addEventListener('lostpointercapture', stopDrag);
+  scene.addEventListener('pointerleave', () => {
+    if (!dragging) {
+      targetTiltX = 0; targetTiltY = 0;
+      object.style.setProperty('--tilt-x', '0deg');
+      object.style.setProperty('--tilt-y', '0deg');
+    }
+  });
+  scene.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') { event.preventDefault(); nudge(-18); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); nudge(18); }
+  });
+
+  if (!reducedMotion) {
+    let drift = 0;
+    const tick = () => {
+      if (!dragging && !scene.matches(':hover') && !scene.classList.contains('is-spinning')) drift += 0.035;
+      scene.style.setProperty('--idle-rotation', `${drift}deg`);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+}
+
+initInteractiveOrbit();
 init();

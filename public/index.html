@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f6f7f4">
+  <meta name="theme-color" content="#090b09">
   <meta name="description" content="LumaShare — простой способ загрузить файл и поделиться ссылкой.">
   <title>LumaShare — share without limits</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
@@ -13,23 +13,28 @@
     <header class="topbar">
       <a class="brand" href="./" aria-label="LumaShare — главная"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Luma<span class="brand-light">Share</span></span></a>
       <div class="topbar-right">
-        <span class="privacy-note"><span class="status-dot"></span> ПРОСТОЙ ОБМЕН ФАЙЛАМИ</span>
         <button class="library-trigger" id="open-library" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H10l2 2h6.5A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 10h16"/></svg><span>Моя библиотека</span><span class="library-count" id="library-count">0</span></button>
       </div>
     </header>
-    <div class="pages-notice" id="pages-notice" hidden><span class="notice-dot"></span><div><strong>Интерфейс опубликован на GitHub Pages.</strong><span>GitHub Pages не запускает сервер загрузок. Чтобы принимать файлы и создавать публичные ссылки, подключите API в <code>config.js</code>.</span></div></div>
     <main>
       <section class="intro-section">
         <div class="intro-copy">
           <p class="eyebrow"><span class="eyebrow-line"></span> ВСЁ НУЖНОЕ — В ОДНОМ МЕСТЕ</p>
           <h1>Файлы.<br><span>Ваша ссылка.</span><br><em>Готово.</em></h1>
           <p class="intro-description">Изображения, видео, документы и любые другие файлы. Загрузите один раз — поделитесь где угодно.</p>
-          <div class="intro-meta"><span><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg> Без регистрации</span><span><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg> Прямая ссылка</span><span><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></svg> Любой формат</span></div>
         </div>
-        <div class="visual-orbit" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core"><span class="core-square"></span><span class="core-glow"></span></div><span class="orbit-tag tag-top">UPLOAD</span><span class="orbit-tag tag-bottom">SHARE</span><span class="orbit-cross cross-one">+</span><span class="orbit-cross cross-two">+</span></div>
+        <div class="visual-orbit" id="visual-orbit" tabindex="0" role="img" aria-label="Интерактивная иллюстрация LumaShare. Прокручивайте колесо мыши или потяните, чтобы вращать.">
+          <div class="scene-halo"></div>
+          <div class="orbit-plane orbit-plane-a"></div>
+          <div class="orbit-plane orbit-plane-b"></div>
+          <div class="orbit-plane orbit-plane-c"></div>
+          <div class="orbit-node node-a"><span></span></div><div class="orbit-node node-b"><span></span></div><div class="orbit-node node-c"><span></span></div>
+          <div class="orbit-object" id="orbit-object"><div class="orbit-core"><span class="core-square"></span><span class="core-glow"></span><span class="core-scan"></span></div></div>
+          <span class="orbit-tag tag-upload">UPLOAD</span><span class="orbit-tag tag-share">SHARE</span>
+          <span class="orbit-hint"><span class="wheel-icon">↕</span> SCROLL TO ROTATE</span>
+        </div>
       </section>
-      <section class="upload-section" aria-labelledby="upload-title">
-        <div class="section-heading"><div><p class="eyebrow muted-eyebrow">01 / ЗАГРУЗКА</p><h2 id="upload-title">Начните отсюда</h2></div><span class="upload-limit" id="upload-limit">ФАЙЛЫ ЛЮБОГО ТИПА</span></div>
+      <section class="upload-section" aria-label="Загрузка файлов">
         <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Выбрать файлы или перетащить их сюда">
           <input id="file-input" type="file" multiple hidden>
           <div class="dropzone-content" id="dropzone-content"><div class="upload-icon-wrap"><svg class="upload-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V8m0 0-8 8m8-8 8 8"/><path d="M10 28v9a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3v-9"/></svg><span class="icon-spark spark-a"></span><span class="icon-spark spark-b"></span></div><h3>Перетащите файлы сюда</h3><p>или <button class="text-action" id="choose-files" type="button">выберите на устройстве</button></p><span class="drop-hint">Можно вставить файл через Ctrl + V</span></div>
@@ -48,7 +53,7 @@
         <div class="recent-grid" id="recent-grid"><div class="empty-recent"><span class="empty-symbol">✳</span><span>Здесь появятся ваши загруженные файлы</span></div></div>
       </section>
     </main>
-    <footer class="footer"><a class="footer-brand" href="/">LumaShare<span>®</span></a><span>Лёгкий способ поделиться файлом.</span><span class="footer-version">MADE TO SHARE <span>·</span> 2026</span></footer>
+    <footer class="footer"><a class="footer-brand" href="./">LumaShare<span>®</span></a><span>Лёгкий способ поделиться файлом.</span><span class="footer-version">MADE TO SHARE <span>·</span> 2026</span></footer>
   </div>
   <div class="library-backdrop" id="library-backdrop"></div>
   <aside class="library-drawer" id="library-drawer" aria-label="Моя библиотека" aria-hidden="true">
