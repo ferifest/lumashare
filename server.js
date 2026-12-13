@@ -149,6 +149,7 @@ app.get('/f/:id', (req, res) => {
   const mime = item.mimeType || 'application/octet-stream';
   const isSafeInline = /^(image\/(png|jpeg|gif|webp|avif)|video\/(mp4|webm|ogg)|audio\/(mpeg|mp4|ogg|wav|webm)|application\/pdf|text\/plain)$/.test(mime);
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   if (req.query.download === '1' || !isSafeInline) return res.download(filePath, item.originalName);
   res.type(mime);
