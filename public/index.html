@@ -2,11 +2,11 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090b09">
+  <meta name="theme-color" content="#070907">
   <meta name="description" content="LumaShare — простой способ загрузить файл и поделиться ссылкой.">
   <title>LumaShare — share without limits</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css"><script src="./config.js"></script><script src="./app.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./styles-v4.css"><script src="./config.js"></script><script src="./app-v4.js" defer></script>
 </head>
 <body>
   <div class="page-shell">
@@ -23,15 +23,22 @@
           <h1>Файлы.<br><span>Ваша ссылка.</span><br><em>Готово.</em></h1>
           <p class="intro-description">Изображения, видео, документы и любые другие файлы. Загрузите один раз — поделитесь где угодно.</p>
         </div>
-        <div class="visual-orbit" id="visual-orbit" tabindex="0" role="img" aria-label="Интерактивная иллюстрация LumaShare. Прокручивайте колесо мыши или потяните, чтобы вращать.">
-          <div class="scene-halo"></div>
-          <div class="orbit-plane orbit-plane-a"></div>
-          <div class="orbit-plane orbit-plane-b"></div>
-          <div class="orbit-plane orbit-plane-c"></div>
-          <div class="orbit-node node-a"><span></span></div><div class="orbit-node node-b"><span></span></div><div class="orbit-node node-c"><span></span></div>
-          <div class="orbit-object" id="orbit-object"><div class="orbit-core"><span class="core-square"></span><span class="core-glow"></span><span class="core-scan"></span></div></div>
-          <span class="orbit-tag tag-upload">UPLOAD</span><span class="orbit-tag tag-share">SHARE</span>
-          <span class="orbit-hint"><span class="wheel-icon">↕</span> SCROLL TO ROTATE</span>
+        <div class="visual-orbit" id="visual-orbit" tabindex="0" role="img" aria-label="Интерактивная 3D-модель LumaShare. Прокручивайте колесо мыши или потяните мышью, чтобы вращать орбиты.">
+          <div class="scene-glow"></div>
+          <div class="orbit-stage" id="orbit-stage">
+            <div class="orbit-ring ring-a"><span class="ring-satellite"></span></div>
+            <div class="orbit-ring ring-b"><span class="ring-satellite"></span></div>
+            <div class="orbit-ring ring-c"><span class="ring-satellite"></span></div>
+            <div class="orbit-core" id="orbit-core">
+              <span class="core-frame"><span class="core-center"></span></span>
+              <span class="core-shine"></span>
+            </div>
+            <span class="scene-tag tag-upload">UPLOAD</span>
+            <span class="scene-tag tag-share">SHARE</span>
+            <span class="scene-spark spark-one">✳</span>
+            <span class="scene-spark spark-two">+</span>
+          </div>
+          <div class="scene-instruction"><span class="scroll-wheel-symbol">↕</span><span>SCROLL OR DRAG TO ROTATE</span></div>
         </div>
       </section>
       <section class="upload-section" aria-label="Загрузка файлов">
