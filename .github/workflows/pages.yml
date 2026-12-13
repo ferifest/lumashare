@@ -23,6 +23,29 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+      - name: Validate frontend JavaScript and controls
+        run: |
+          node --check public/app-v13.js
+          node --check public/config.js
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const html = fs.readFileSync('public/index.html', 'utf8');
+          const app = fs.readFileSync('public/app-v13.js', 'utf8');
+          const requiredIds = ['open-library', 'choose-files', 'clear-selection', 'upload-button', 'view-all', 'close-library', 'refresh-library'];
+          for (const id of requiredIds) assert.ok(html.includes(`id="${id}"`), `Missing UI control: ${id}`);
+          for (const marker of [
+            'elements.uploadButton.addEventListener',
+            "$('#open-library').addEventListener",
+            "$('#close-library').addEventListener",
+            "$('#refresh-library').addEventListener",
+            "$('.filter-tab').forEach",
+            "data-copy-url",
+            "data-delete",
+            "data-remove"
+          ]) assert.ok(app.includes(marker), `Missing interaction: ${marker}`);
+          console.log('Frontend syntax and control wiring checks passed.');
+          NODE
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
