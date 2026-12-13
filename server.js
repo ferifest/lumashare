@@ -24,6 +24,7 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 if (!fs.existsSync(INDEX_FILE)) fs.writeFileSync(INDEX_FILE, '[]', 'utf8');
 if (!process.env.SESSION_SECRET && !fs.existsSync(SESSION_SECRET_FILE)) fs.writeFileSync(SESSION_SECRET_FILE, randomBytes(48).toString('hex'), { mode: 0o600 });
 const SESSION_SECRET = process.env.SESSION_SECRET || fs.readFileSync(SESSION_SECRET_FILE, 'utf8').trim();
+const ALLOWED_ORIGINS = new Set((process.env.CORS_ALLOWED_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean));
 
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
@@ -37,6 +38,23 @@ app.use(helmet({
   } }
 }));
 app.use(express.json({ limit: '64kb' }));
+
+// Optional credentialed CORS for an independently hosted frontend such as GitHub Pages.
+app.use((req, res, next) => {
+  const origin = req.get('origin');
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Vary', 'Origin');
+  }
+  if (req.method === 'OPTIONS') {
+    if (!origin || !ALLOWED_ORIGINS.has(origin)) return res.sendStatus(403);
+    return res.sendStatus(204);
+  }
+  next();
+});
 
 // Give each browser a signed anonymous session so its library is not shared with other visitors.
 function sessionSignature(sessionId) {
@@ -56,8 +74,13 @@ app.use((req, res, next) => {
   const id = valid ? sessionId : randomBytes(24).toString('base64url');
   req.ownerId = id;
   if (!valid) {
-    const secure = req.secure ? '; Secure' : '';
-    res.append('Set-Cookie', `lumashare_sid=${id}.${sessionSignature(id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${secure}`);
+    const origin = req.get('origin');
+    const requestProtocol = req.get('x-forwarded-proto')?.split(',')[0] || req.protocol;
+    const requestOrigin = `${requestProtocol}://${req.get('host')}`;
+    const crossOrigin = Boolean(origin && origin !== requestOrigin);
+    const secure = req.secure || requestProtocol === 'https' || crossOrigin;
+    const sameSite = crossOrigin ? 'None' : 'Lax';
+    res.append('Set-Cookie', `lumashare_sid=${id}.${sessionSignature(id)}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=31536000${secure ? '; Secure' : ''}`);
   }
   next();
 });
