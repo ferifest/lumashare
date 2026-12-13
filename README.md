@@ -11,6 +11,7 @@ Minimal self-hosted file sharing. Upload images, videos, documents, archives, au
 - Responsive minimalist UI, subtle motion, and reduced-motion support.
 - Configurable file-size and count limits.
 - Persistent local filesystem storage.
+- A signed anonymous browser session keeps each visitor's library separate; share URLs remain public to anyone who has the link.
 
 ## Run locally
 
