@@ -1,36 +1,34 @@
 # LumaShare
 
-Minimal file sharing site: upload an image, video, document, archive, or other file and share a compact URL.
+A minimal file-sharing site for images, video, documents, archives, and other files.
 
-## Hosted site
+## Live site
 
-<https://ferifest.github.io/lumashare/>
+https://ferifest.github.io/lumashare/
 
 ## Stack
 
-- GitHub Pages for the static frontend.
-- Supabase Auth anonymous sessions for browser-scoped libraries.
-- Supabase Storage bucket `lumashare-files` for file objects.
-- Supabase Postgres `public.files` for upload metadata.
-- `public.share_links` for random six-character codes.
-- Supabase Edge Function `resolve-short-link` to resolve a code without exposing the private code table.
+- GitHub Pages static frontend
+- Supabase Auth with anonymous browser sessions
+- Supabase Storage bucket: `lumashare-files`
+- Supabase Postgres tables: `files`, `share_links`
+- Supabase Edge Functions: `resolve-short-link`, `create-short-link`
+- Free URL shortening via the is.gd API
 
-## Short links
+## Sharing links
 
-A file gets a six-character base62 code. The copied URL looks like:
+LumaShare asks the is.gd API to shorten the public Supabase Storage URL and saves the returned URL in `share_links.external_url`. If is.gd is unavailable or rate-limited, the frontend falls back to a GitHub Pages hash link resolved by `resolve-short-link`.
 
-`https://ferifest.github.io/lumashare/#/aB3xY7`
+is.gd links are permanent and cannot be deleted or retargeted. Deleting a file removes the Storage object, so an already created is.gd URL will still exist but its destination will no longer be available.
 
-Opening it calls the `resolve-short-link` Edge Function and redirects to the public Storage object. The code table is private to the owner; public resolution returns only the target URL. A custom short domain can reduce the URL prefix further.
+## Limits
 
-## Limits and privacy
-
-- Max file size: 50 MiB (set on the Storage bucket).
-- Files over 6 MiB use resumable TUS uploads.
-- A browser's anonymous Auth session owns its library. Clearing browser data creates a new, empty library.
-- The bucket is public: anyone with a direct share URL can view or download the file.
-- The frontend includes only the Supabase publishable key. Never put a secret or service-role key into `public/config.js`.
+- Maximum file size: 50 MiB.
+- Files larger than 6 MiB use resumable TUS uploads.
+- The library belongs to the browser's anonymous Auth session. Clearing site data or changing browsers creates a new library.
+- The bucket is public: anyone with a direct share URL can access that file.
+- The frontend includes only the Supabase publishable key. Never expose a service-role or secret key.
 
 ## Local development
 
-The hosted frontend is static. The previous Node.js server remains available for self-hosting, but current GitHub Pages uploads use Supabase directly.
+The hosted frontend is static and uses Supabase directly. The original Node.js server remains available for separate self-hosted use.
