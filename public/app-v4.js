@@ -233,27 +233,50 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && 
 function initInteractiveOrbit() {
   const scene = $('#visual-orbit');
   const stage = $('#orbit-stage');
-  if (!scene || !stage) return;
+  const pitchInput = $('#orbit-pitch');
+  const pitchOutput = $('#orbit-pitch-value');
+  if (!scene || !stage || !pitchInput || !pitchOutput) return;
 
   let rotation = 0;
-  let pointerX = 0;
-  let pointerY = 0;
+  let pitch = 32;
+  let hoverX = 0;
+  let hoverY = 0;
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
   let settleTimer = 0;
 
+  const animateScene = () => {
+    scene.classList.add('is-spinning');
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => scene.classList.remove('is-spinning'), 650);
+  };
+
   const setRotation = (next, animate = true) => {
     rotation = next;
     stage.style.setProperty('--turn', `${rotation}deg`);
-    scene.classList.toggle('is-spinning', animate);
-    window.clearTimeout(settleTimer);
-    if (animate) settleTimer = window.setTimeout(() => scene.classList.remove('is-spinning'), 850);
+    if (animate) animateScene();
   };
 
+  const setPitch = (next, animate = true) => {
+    pitch = Math.max(8, Math.min(82, Math.round(next)));
+    stage.style.setProperty('--pitch', `${pitch}deg`);
+    pitchInput.value = String(pitch);
+    pitchOutput.value = `${pitch}°`;
+    pitchOutput.textContent = `${pitch}°`;
+    if (animate) animateScene();
+  };
+
+  pitchInput.addEventListener('input', () => setPitch(Number(pitchInput.value), false));
+
+  // Wheel spins the orbit. Shift + wheel adjusts the viewing angle.
   scene.addEventListener('wheel', (event) => {
     event.preventDefault();
-    setRotation(rotation + event.deltaY * 0.9);
+    if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+      setPitch(pitch + (event.deltaY || event.deltaX) * 0.08);
+    } else {
+      setRotation(rotation + event.deltaY * 0.9);
+    }
   }, { passive: false });
 
   scene.addEventListener('pointerdown', (event) => {
@@ -266,49 +289,58 @@ function initInteractiveOrbit() {
   });
 
   scene.addEventListener('pointermove', (event) => {
-    const rect = scene.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-    const y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
     if (dragging) {
       const dx = event.clientX - lastX;
       const dy = event.clientY - lastY;
-      setRotation(rotation + dx * 0.75 + dy * 0.25, false);
+
+      // Horizontal movement rotates the orbit, vertical movement changes its pitch.
+      if (Math.abs(dx) > 0) setRotation(rotation + dx * 0.72, false);
+      if (Math.abs(dy) > 0) setPitch(pitch + dy * 0.32, false);
+
       lastX = event.clientX;
       lastY = event.clientY;
-    } else {
-      pointerX = Math.max(-11, Math.min(11, x * 10));
-      pointerY = Math.max(-8, Math.min(8, -y * 7));
+      return;
     }
-    stage.style.setProperty('--pointer-x', `${pointerX}deg`);
-    stage.style.setProperty('--pointer-y', `${pointerY}deg`);
+
+    const rect = scene.getBoundingClientRect();
+    const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+    hoverX = Math.max(-7, Math.min(7, nx * 6));
+    hoverY = Math.max(-5, Math.min(5, -ny * 4));
+    stage.style.setProperty('--hover-x', `${hoverX}deg`);
+    stage.style.setProperty('--hover-y', `${hoverY}deg`);
   });
 
   const finishDrag = () => {
     dragging = false;
     scene.classList.remove('is-dragging');
-    pointerX = 0;
-    pointerY = 0;
-    stage.style.setProperty('--pointer-x', '0deg');
-    stage.style.setProperty('--pointer-y', '0deg');
+    hoverX = 0;
+    hoverY = 0;
+    stage.style.setProperty('--hover-x', '0deg');
+    stage.style.setProperty('--hover-y', '0deg');
   };
   scene.addEventListener('pointerup', finishDrag);
   scene.addEventListener('pointercancel', finishDrag);
   scene.addEventListener('lostpointercapture', finishDrag);
   scene.addEventListener('pointerleave', () => {
     if (!dragging) {
-      pointerX = 0;
-      pointerY = 0;
-      stage.style.setProperty('--pointer-x', '0deg');
-      stage.style.setProperty('--pointer-y', '0deg');
+      hoverX = 0;
+      hoverY = 0;
+      stage.style.setProperty('--hover-x', '0deg');
+      stage.style.setProperty('--hover-y', '0deg');
     }
   });
 
   scene.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowLeft') { event.preventDefault(); setRotation(rotation - 22); }
-    if (event.key === 'ArrowRight') { event.preventDefault(); setRotation(rotation + 22); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); setRotation(rotation - 18); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); setRotation(rotation + 18); }
+    if (event.key === 'ArrowUp') { event.preventDefault(); setPitch(pitch - 3); }
+    if (event.key === 'ArrowDown') { event.preventDefault(); setPitch(pitch + 3); }
+    if (event.key === 'Home') { event.preventDefault(); setRotation(0); setPitch(32); }
   });
 
-  scene.addEventListener('dblclick', () => setRotation(0));
+  scene.addEventListener('dblclick', () => { setRotation(0); setPitch(32); });
+  setPitch(32, false);
 }
 
 initInteractiveOrbit();
