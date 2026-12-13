@@ -25,6 +25,14 @@ npm start
 
 Open http://localhost:3000.
 
+## Run with Docker
+
+```bash
+docker compose up -d --build
+```
+
+Open http://localhost:3000. Docker Compose keeps uploaded files and the library/session index in persistent volumes. Run `docker compose down` to stop the service; keep the volumes to preserve data.
+
 ## Configuration
 
 - `PORT` (default `3000`)
@@ -34,7 +42,7 @@ Open http://localhost:3000.
 - `MAX_FILES_PER_UPLOAD` (default `20`)
 - `PUBLIC_BASE_URL` (optional canonical public URL)
 
-**Deployment note:** this is a Node.js application, not a static site. GitHub Pages cannot run the upload API or store user files. Deploy the server to a Node host with persistent storage mounted at `DATA_DIR` and `UPLOAD_DIR`; ephemeral disks lose uploads on restart/redeploy. Use HTTPS and set `PUBLIC_BASE_URL` in production. Public links are accessible to anyone who has them. Add authentication, quotas, malware scanning, and object storage before opening a large public upload service.
+**Deployment note:** this is a Node.js application, not a static site. GitHub Pages cannot run the upload API or store user files. Deploy the server to a Node host with persistent storage mounted at `DATA_DIR` and `UPLOAD_DIR`; ephemeral disks lose uploads on restart/redeploy. Use HTTPS and set `PUBLIC_BASE_URL` in production. Each browser has a signed anonymous session for its own library; clearing cookies creates a new empty library. Share links are public to anyone who has the link. Add account authentication, quotas, malware scanning, and object storage before opening a large public upload service.
 
 ## API
 
