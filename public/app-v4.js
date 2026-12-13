@@ -264,9 +264,11 @@ function initInteractiveOrbit() {
     pitchInput.value = String(pitch);
     pitchOutput.value = `${pitch}°`;
     pitchOutput.textContent = `${pitch}°`;
+    pitchInput.style.setProperty('--angle-progress', `${((pitch - 8) / 74) * 100}%`);
     if (animate) animateScene();
   };
 
+  pitchInput.addEventListener('pointerdown', (event) => event.stopPropagation());
   pitchInput.addEventListener('input', () => setPitch(Number(pitchInput.value), false));
 
   // Wheel spins the orbit. Shift + wheel adjusts the viewing angle.
@@ -332,6 +334,7 @@ function initInteractiveOrbit() {
   });
 
   scene.addEventListener('keydown', (event) => {
+    if (event.target === pitchInput) return;
     if (event.key === 'ArrowLeft') { event.preventDefault(); setRotation(rotation - 18); }
     if (event.key === 'ArrowRight') { event.preventDefault(); setRotation(rotation + 18); }
     if (event.key === 'ArrowUp') { event.preventDefault(); setPitch(pitch - 3); }
