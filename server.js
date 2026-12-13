@@ -2,7 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,7 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || path.join(__dirname, 'uploads'));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const INDEX_FILE = path.join(DATA_DIR, 'files.json');
+const SESSION_SECRET_FILE = path.join(DATA_DIR, 'session-secret');
 const MAX_FILE_SIZE_MB = Math.max(1, Number(process.env.MAX_FILE_SIZE_MB || 1024));
 const MAX_FILES_PER_UPLOAD = Math.max(1, Math.min(50, Number(process.env.MAX_FILES_PER_UPLOAD || 20)));
 const MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -21,6 +22,8 @@ const MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024;
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 if (!fs.existsSync(INDEX_FILE)) fs.writeFileSync(INDEX_FILE, '[]', 'utf8');
+if (!process.env.SESSION_SECRET && !fs.existsSync(SESSION_SECRET_FILE)) fs.writeFileSync(SESSION_SECRET_FILE, randomBytes(48).toString('hex'), { mode: 0o600 });
+const SESSION_SECRET = process.env.SESSION_SECRET || fs.readFileSync(SESSION_SECRET_FILE, 'utf8').trim();
 
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
@@ -34,6 +37,30 @@ app.use(helmet({
   } }
 }));
 app.use(express.json({ limit: '64kb' }));
+
+// Give each browser a signed anonymous session so its library is not shared with other visitors.
+function sessionSignature(sessionId) {
+  return createHmac('sha256', SESSION_SECRET).update(sessionId).digest('hex');
+}
+app.use((req, res, next) => {
+  const cookie = (req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('lumashare_sid='));
+  let value = '';
+  try { value = cookie ? decodeURIComponent(cookie.slice('lumashare_sid='.length)) : ''; } catch {}
+  const [sessionId, signature] = value.split('.');
+  let valid = false;
+  if (sessionId && signature && /^[A-Za-z0-9_-]{20,}$/.test(sessionId) && /^[a-f0-9]{64}$/.test(signature)) {
+    const expected = Buffer.from(sessionSignature(sessionId));
+    const supplied = Buffer.from(signature);
+    valid = expected.length === supplied.length && timingSafeEqual(expected, supplied);
+  }
+  const id = valid ? sessionId : randomBytes(24).toString('base64url');
+  req.ownerId = id;
+  if (!valid) {
+    const secure = req.secure ? '; Secure' : '';
+    res.append('Set-Cookie', `lumashare_sid=${id}.${sessionSignature(id)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${secure}`);
+  }
+  next();
+});
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'], maxAge: '1h' }));
 
 const apiLimiter = rateLimit({
@@ -79,7 +106,7 @@ const upload = multer({ storage, limits: { fileSize: MAX_FILE_SIZE, files: MAX_F
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, maxFileSizeMb: MAX_FILE_SIZE_MB, maxFilesPerUpload: MAX_FILES_PER_UPLOAD }));
 app.get('/api/files', (_req, res) => {
-  const files = readIndex().sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()).slice(0, 500);
+  const files = readIndex().filter((file) => file.ownerId === _req.ownerId).sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime()).slice(0, 500);
   res.json({ files });
 });
 
@@ -93,7 +120,7 @@ app.post('/api/upload', uploadLimiter, (req, res, next) => {
       const uploadedAt = new Date().toISOString();
       const created = incoming.map((file) => {
         const id = path.parse(file.filename).name;
-        return { id, originalName: file.originalname, storedName: file.filename,
+        return { id, ownerId: req.ownerId, originalName: file.originalname, storedName: file.filename,
           mimeType: file.mimetype || 'application/octet-stream', size: file.size, uploadedAt, url: `/f/${id}` };
       });
       writeIndex([...created, ...current]);
@@ -107,7 +134,7 @@ app.post('/api/upload', uploadLimiter, (req, res, next) => {
 
 app.delete('/api/files/:id', (req, res) => {
   const items = readIndex();
-  const target = items.find((item) => item.id === req.params.id);
+  const target = items.find((item) => item.id === req.params.id && item.ownerId === req.ownerId);
   if (!target) return res.status(404).json({ error: 'Файл не найден.' });
   fs.rmSync(path.join(UPLOAD_DIR, path.basename(target.storedName)), { force: true });
   writeIndex(items.filter((item) => item.id !== target.id));
