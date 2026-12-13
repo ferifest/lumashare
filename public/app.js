@@ -1,6 +1,6 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const state = { selected: [], files: [], filter: 'all', search: '', maxFileSizeMb: 1024, maxFilesPerUpload: 20, uploading: false };
+const state = { selected: [], files: [], filter: 'all', search: '', maxFileSizeMb: 1024, maxFilesPerUpload: 20, uploading: false, previewUrls: [] };
 const elements = {
   input: $('#file-input'), dropzone: $('#dropzone'), selection: $('#selection-panel'),
   selectedFiles: $('#selected-files'), selectionSummary: $('#selection-summary'),
@@ -73,11 +73,14 @@ function addFiles(fileList) {
   renderSelection();
 }
 function renderSelection() {
+  state.previewUrls.forEach((url) => URL.revokeObjectURL(url));
+  state.previewUrls = [];
   const hasFiles = state.selected.length > 0; elements.selection.hidden = !hasFiles;
   $('#dropzone-content').style.opacity = hasFiles ? '.72' : '1';
   elements.selectionSummary.textContent = hasFiles ? `${state.selected.length} · ${formatSize(state.selected.reduce((sum, item) => sum + item.size, 0))}` : '';
   elements.selectedFiles.innerHTML = state.selected.map((file, index) => {
     const objectUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
+    if (objectUrl) state.previewUrls.push(objectUrl);
     const icon = objectUrl ? `<img src="${objectUrl}" alt="">` : escapeHtml(getShortType({ name: file.name, type: file.type }));
     return `<div class="file-row" data-index="${index}"><div class="file-type-icon">${icon}</div><div class="file-info"><span class="file-name">${escapeHtml(file.name)}</span><span class="file-size">${formatSize(file.size)}</span></div><button class="remove-file" type="button" aria-label="Убрать файл" data-remove="${index}">×</button></div>`;
   }).join('');
