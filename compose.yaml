@@ -1,0 +1,22 @@
+services:
+  lumashare:
+    build: .
+    container_name: lumashare
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DATA_DIR: /app/data
+      UPLOAD_DIR: /app/uploads
+      MAX_FILE_SIZE_MB: 1024
+      MAX_FILES_PER_UPLOAD: 20
+      # Set this to your public HTTPS domain in production.
+      # PUBLIC_BASE_URL: https://share.example.com
+    volumes:
+      - lumashare_data:/app/data
+      - lumashare_uploads:/app/uploads
+
+volumes:
+  lumashare_data:
+  lumashare_uploads:
