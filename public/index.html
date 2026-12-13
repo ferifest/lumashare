@@ -6,7 +6,7 @@
   <meta name="description" content="LumaShare — простой способ загрузить файл и поделиться ссылкой.">
   <title>LumaShare — share without limits</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./styles-v5.css"><script src="./config.js"></script><script src="./app-v5.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./styles-v6.css"><script src="./config.js"></script><script src="./app-v6.js" defer></script>
 </head>
 <body>
   <div class="page-shell">
@@ -23,7 +23,7 @@
           <h1>Файлы.<br><span>Ваша ссылка.</span><br><em>Готово.</em></h1>
           <p class="intro-description">Изображения, видео, документы и любые другие файлы. Загрузите один раз — поделитесь где угодно.</p>
         </div>
-        <div class="visual-orbit" id="visual-orbit" tabindex="0" role="group" aria-label="Интерактивная 3D-модель LumaShare. Перетаскивайте мышью по горизонтали для вращения, по вертикали для изменения наклона. Также можно использовать регулятор угла.">
+        <div class="visual-orbit" id="visual-orbit" tabindex="0" role="group" aria-label="Интерактивная 3D-модель LumaShare. Перемещайте курсор, чтобы менять ракурс, или перетаскивайте модель мышью.">
           <div class="scene-glow"></div>
           <div class="orbit-stage" id="orbit-stage">
             <div class="orbit-ring ring-a"><span class="ring-satellite"></span></div>
@@ -38,11 +38,7 @@
             <span class="scene-spark spark-one">✳</span>
             <span class="scene-spark spark-two">+</span>
           </div>
-          <div class="scene-instruction"><span class="scroll-wheel-symbol">↕</span><span>DRAG TO ROTATE · WHEEL TO SPIN</span></div>
-          <div class="orbit-angle-control">
-            <div class="angle-control-heading"><label for="orbit-pitch">УГОЛ НАКЛОНА</label><output id="orbit-pitch-value" for="orbit-pitch">32°</output></div>
-            <input id="orbit-pitch" type="range" min="8" max="82" step="1" value="32" aria-label="Угол наклона 3D-модели">
-          </div>
+
         </div>
       </section>
       <section class="upload-section" aria-label="Загрузка файлов">
