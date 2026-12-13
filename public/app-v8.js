@@ -119,7 +119,7 @@ function renderLibrary() {
   const filtered = state.files.filter((file) => (state.filter === 'all' || getCategory(file) === state.filter) && file.originalName.toLowerCase().includes(state.search.toLowerCase()));
   if (!filtered.length) {
     const hasFiles = state.files.length > 0;
-    elements.libraryBody.innerHTML = `<div class="library-empty"><div class="empty-library-icon">▧</div><strong>${hasFiles ? 'Ничего не найдено' : (!true ? 'Сначала подключите сервер' : 'Пока здесь пусто')}</strong><span>${hasFiles ? 'Попробуйте изменить запрос или фильтр.' : (!true ? 'Загруженные файлы будут храниться в этой библиотеке.' : 'Загруженные файлы будут храниться в этой библиотеке.')}</span></div>`; return;
+    elements.libraryBody.innerHTML = `<div class="library-empty"><div class="empty-library-icon">▧</div><strong>${hasFiles ? 'Ничего не найдено' : 'Пока здесь пусто'}</strong><span>${hasFiles ? 'Попробуйте изменить запрос или фильтр.' : 'Загруженные файлы будут храниться в этой библиотеке.'}</span></div>`; return;
   }
   elements.libraryBody.innerHTML = filtered.map((file) => {
     const category = getCategory(file);
