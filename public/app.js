@@ -1,5 +1,10 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const configuredApiBase = String(window.LUMASHARE_API_BASE || '').trim().replace(/\/+$/, '');
+const isGitHubPages = location.hostname.endsWith('github.io');
+const API_BASE = configuredApiBase || (isGitHubPages ? '' : location.origin);
+const API_READY = Boolean(API_BASE);
+const apiUrl = (pathname) => `${API_BASE}${pathname}`;
 const state = { selected: [], files: [], filter: 'all', search: '', maxFileSizeMb: 1024, maxFilesPerUpload: 20, uploading: false, previewUrls: [] };
 const elements = {
   input: $('#file-input'), dropzone: $('#dropzone'), selection: $('#selection-panel'),
@@ -106,7 +111,7 @@ function renderLibrary() {
   const filtered = state.files.filter((file) => (state.filter === 'all' || getCategory(file) === state.filter) && file.originalName.toLowerCase().includes(state.search.toLowerCase()));
   if (!filtered.length) {
     const hasFiles = state.files.length > 0;
-    elements.libraryBody.innerHTML = `<div class="library-empty"><div class="empty-library-icon">▧</div><strong>${hasFiles ? 'Ничего не найдено' : 'Пока здесь пусто'}</strong><span>${hasFiles ? 'Попробуйте изменить запрос или фильтр.' : 'Загруженные файлы будут храниться в этой библиотеке.'}</span></div>`; return;
+    elements.libraryBody.innerHTML = `<div class="library-empty"><div class="empty-library-icon">▧</div><strong>${hasFiles ? 'Ничего не найдено' : (!API_READY ? 'Сначала подключите сервер' : 'Пока здесь пусто')}</strong><span>${hasFiles ? 'Попробуйте изменить запрос или фильтр.' : (!API_READY ? 'GitHub Pages хранит только интерфейс. Настройте LUMASHARE_API_BASE в config.js для загрузок и ссылок.' : 'Загруженные файлы будут храниться в этой библиотеке.')}</span></div>`; return;
   }
   elements.libraryBody.innerHTML = filtered.map((file) => {
     const category = getCategory(file);
@@ -116,18 +121,21 @@ function renderLibrary() {
   }).join('');
 }
 async function loadFiles() {
+  if (!API_READY) { state.files = []; renderRecent(); renderLibrary(); return; }
   try {
-    const response = await fetch('/api/files'); if (!response.ok) throw new Error('Не удалось получить библиотеку');
+    const response = await fetch(apiUrl('/api/files'), { credentials: 'include' }); if (!response.ok) throw new Error('Не удалось получить библиотеку');
     state.files = (await response.json()).files || []; renderRecent(); renderLibrary();
   } catch (error) { toast(error.message || 'Ошибка соединения с сервером', 'error'); }
 }
 function uploadSelected() {
+  if (!API_READY) { toast('Для загрузок нужен отдельный API-сервер. Настройте public/config.js.', 'error'); return; }
   if (!state.selected.length || state.uploading) return;
   state.uploading = true; elements.uploadButton.disabled = true;
   elements.uploadButton.querySelector('span').textContent = 'Загрузка...';
   elements.progressTrack.hidden = false; elements.progressBar.style.width = '0%';
   const formData = new FormData(); state.selected.forEach((file) => formData.append('files', file, file.name));
-  const request = new XMLHttpRequest(); request.open('POST', '/api/upload');
+  const request = new XMLHttpRequest(); request.open('POST', apiUrl('/api/upload'));
+  request.withCredentials = true;
   request.upload.addEventListener('progress', (event) => {
     if (event.lengthComputable) elements.progressBar.style.width = `${Math.round((event.loaded / event.total) * 100)}%`;
   });
@@ -163,14 +171,23 @@ async function deleteFile(id) {
   const file = state.files.find((entry) => entry.id === id); if (!file) return;
   if (!window.confirm(`Удалить «${file.originalName}»? Ссылка перестанет работать.`)) return;
   try {
-    const response = await fetch(`/api/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const response = await fetch(apiUrl(`/api/files/${encodeURIComponent(id)}`), { method: 'DELETE', credentials: 'include' });
     const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Не удалось удалить файл');
     state.files = state.files.filter((entry) => entry.id !== id); renderRecent(); renderLibrary(); toast('Файл удалён');
   } catch (error) { toast(error.message, 'error'); }
 }
 async function init() {
+  if (!API_READY) {
+    $('#pages-notice').hidden = false;
+    $('#upload-limit').textContent = 'ТРЕБУЕТСЯ API-СЕРВЕР';
+    $('.drop-hint').textContent = 'Интерфейс работает · загрузки включатся после подключения API';
+    elements.uploadButton.disabled = true;
+    elements.uploadButton.title = 'Подключите API-сервер в public/config.js';
+    await loadFiles();
+    return;
+  }
   try {
-    const response = await fetch('/api/health');
+    const response = await fetch(apiUrl('/api/health'), { credentials: 'include' });
     if (response.ok) {
       const config = await response.json(); state.maxFileSizeMb = config.maxFileSizeMb || state.maxFileSizeMb;
       state.maxFilesPerUpload = config.maxFilesPerUpload || state.maxFilesPerUpload;

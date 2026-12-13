@@ -5,18 +5,19 @@
   <meta name="theme-color" content="#f6f7f4">
   <meta name="description" content="LumaShare — простой способ загрузить файл и поделиться ссылкой.">
   <title>LumaShare — share without limits</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css"><script src="/app.js" defer></script>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css"><script src="./config.js"></script><script src="./app.js" defer></script>
 </head>
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="LumaShare — главная"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Luma<span class="brand-light">Share</span></span></a>
+      <a class="brand" href="./" aria-label="LumaShare — главная"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span>Luma<span class="brand-light">Share</span></span></a>
       <div class="topbar-right">
         <span class="privacy-note"><span class="status-dot"></span> ПРОСТОЙ ОБМЕН ФАЙЛАМИ</span>
         <button class="library-trigger" id="open-library" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H10l2 2h6.5A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><path d="M4 10h16"/></svg><span>Моя библиотека</span><span class="library-count" id="library-count">0</span></button>
       </div>
     </header>
+    <div class="pages-notice" id="pages-notice" hidden><span class="notice-dot"></span><div><strong>Интерфейс опубликован на GitHub Pages.</strong><span>GitHub Pages не запускает сервер загрузок. Чтобы принимать файлы и создавать публичные ссылки, подключите API в <code>config.js</code>.</span></div></div>
     <main>
       <section class="intro-section">
         <div class="intro-copy">
