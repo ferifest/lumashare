@@ -8,10 +8,11 @@ create table if not exists public.share_links (
 create index if not exists share_links_file_id_idx on public.share_links(file_id);
 alter table public.share_links enable row level security;
 revoke all on public.share_links from public, anon, authenticated;
-grant select on public.share_links to anon, authenticated;
-grant insert on public.share_links to authenticated;
-create policy "Anyone can resolve a short share code" on public.share_links
-for select to anon, authenticated using (true);
+grant select, insert on public.share_links to authenticated;
+create policy "Owners can read their short share codes" on public.share_links
+for select to authenticated using (
+  exists(select 1 from public.files f where f.id=share_links.file_id and f.owner_id=(select auth.uid()))
+);
 create policy "Owners can create short share codes" on public.share_links
 for insert to authenticated with check (
   coalesce(((select auth.jwt())->>'is_anonymous')::boolean,false)
